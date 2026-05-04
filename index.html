@@ -12,11 +12,12 @@
     .date-item.full { background: #eee; color: #888; }
     input[type="checkbox"] { width: 22px; height: 22px; margin-right: 15px; accent-color: #00B900; }
     label { cursor: pointer; flex: 1; display: flex; justify-content: space-between; align-items: center; }
-    .info-group { display: flex; flex-direction: column; }
-    .date-text { font-size: 16px; font-weight: bold; }
-    .time-text { font-size: 13px; color: #666; font-weight: normal; margin-top: 4px; }
-    .vacancy-badge { background: #e8f5e9; color: #2e7d32; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
-    .full-badge { background: #ffebee; color: #c62828; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+    .info-group { display: flex; flex-direction: column; line-height: 1.5; }
+    .date-text { font-size: 17px; font-weight: bold; color: #111; }
+    .place-text { font-size: 15px; color: #333; font-weight: bold; margin-top: 2px; }
+    .time-text { font-size: 13px; color: #666; font-weight: normal; margin-top: 2px; }
+    .vacancy-badge { background: #e8f5e9; color: #2e7d32; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; white-space: nowrap; }
+    .full-badge { background: #ffebee; color: #c62828; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; white-space: nowrap; }
     #submit-btn { width: 100%; padding: 15px; background: #00B900; color: white; border: none; border-radius: 12px; font-size: 18px; font-weight: bold; margin-top: 20px; cursor: pointer; }
     #submit-btn:disabled { background: #ccc; cursor: not-allowed; }
     #loading { text-align: center; margin-top: 50px; color: #666; }
@@ -31,7 +32,7 @@
   <button id="submit-btn" onclick="sendReservation()" disabled>選択した日を予約する</button>
 
   <script>
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyZ-wo21X9KOupk8IPkCzQHhLZTwux88Eo-ZYKGeh9vr0V4SNXn-w2gEmrVNBHlCCGaDQ/exec";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzuQ0kGJfe4OHIyg1bHwQGi4CMmwo_8SVDj_Ue7JgFE8wOA8E3s0nxwnJ-TK0davN12JA/exec";
 
     liff.init({ liffId: "2009970198-dKFNSxAE" })
       .then(() => {
@@ -69,19 +70,24 @@
 
       const htmlRows = dates.map(item => {
         const itemClass = item.isFull ? 'date-item full' : 'date-item';
-        const badge = item.isFull ? '<span class="full-badge">満員</span>' : `<span class="vacancy-badge">残:${item.vacancy}名</span>`;
+        // 定員数がひと目でわかるバッジ
+        const badge = item.isFull 
+          ? '<span class="full-badge">満員</span>' 
+          : `<span class="vacancy-badge">残:${item.vacancy}/${item.limit}名</span>`;
         const disabled = item.isFull ? 'disabled' : '';
         
-        // 「練習」という文字を消して場所名のみにする
+        // 練習という文字を消して、会場名のみにする
         const placeName = (item.place || "").replace(/練習/g, '');
 
+        // ③ 日付表示の3行構成
         return `
           <div class="${itemClass}">
             <input type="checkbox" id="date-${item.date}" name="dates" value="${item.date}" ${disabled} onchange="updateBtn()">
             <label for="date-${item.date}">
               <div class="info-group">
-                <span class="date-text">${item.date} (${item.day}) ${placeName}</span>
-                <span class="time-text">${item.time || ''}</span>
+                <span class="date-text">${item.date} (${item.day})</span>
+                <span class="place-text">${placeName}</span>
+                <span class="time-text">時間(${item.time || ''})</span>
               </div>
               ${badge}
             </label>
