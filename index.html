@@ -11,49 +11,49 @@
     .date-item { background: white; margin: 10px 0; padding: 15px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); display: flex; align-items: center; }
     .date-item.full { background: #eee; color: #888; }
     input[type="checkbox"] { width: 22px; height: 22px; margin-right: 15px; accent-color: #00B900; }
-    label { cursor: pointer; flex: 1; font-size: 16px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
-    .vacancy-badge { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #e6f7e6; color: #00B900; }
-    .full-badge { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #ddd; color: #666; }
-    .btn-container { position: fixed; bottom: 0; left: 0; right: 0; padding: 20px; background: white; border-top: 1px solid #eee; }
-    button { width: 100%; padding: 16px; background: #00B900; color: white; border: none; border-radius: 30px; font-size: 17px; font-weight: bold; transition: background 0.3s; }
-    button:disabled { background: #ccc; }
-    .spacer { height: 120px; }
-    #loading, #error-msg { text-align: center; padding: 40px 20px; }
+    label { cursor: pointer; flex: 1; display: flex; justify-content: space-between; align-items: center; }
+    .info-group { display: flex; flex-direction: column; }
+    .date-text { font-size: 16px; font-weight: bold; }
+    .time-text { font-size: 13px; color: #666; font-weight: normal; margin-top: 4px; }
+    .vacancy-badge { background: #e8f5e9; color: #2e7d32; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+    .full-badge { background: #ffebee; color: #c62828; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+    #submit-btn { width: 100%; padding: 15px; background: #00B900; color: white; border: none; border-radius: 12px; font-size: 18px; font-weight: bold; margin-top: 20px; cursor: pointer; }
+    #submit-btn:disabled { background: #ccc; cursor: not-allowed; }
+    #loading { text-align: center; margin-top: 50px; color: #666; }
   </style>
 </head>
 <body>
 
-  <h3>予約する日を選択 (一括)</h3>
-  <div id="list"><div id="loading">練習日程を読み込み中...</div></div>
-  <div class="spacer"></div>
-  <div class="btn-container">
-    <button id="submit-btn" onclick="sendReservation()" disabled>選択した日を予約する</button>
-  </div>
+  <h3>📅 練習日程を選択</h3>
+  <div id="loading">読み込み中...</div>
+  <div id="list"></div>
+
+  <button id="submit-btn" onclick="sendReservation()" disabled>選択した日を予約する</button>
 
   <script>
-    const MY_LIFF_ID = "2009970198-dKFNSxAE"; 
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxhu5No6AHnRSgHlQzRY4pRypMvdju1wp6xiqTRjR801Cb6FQWnsr20vMW2AhKetc6CbA/exec"; 
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyZ-wo21X9KOupk8IPkCzQHhLZTwux88Eo-ZYKGeh9vr0V4SNXn-w2gEmrVNBHlCCGaDQ/exec";
 
-    window.onload = function() {
-      liff.init({ liffId: MY_LIFF_ID })
-        .then(() => {
-          if (!liff.isLoggedIn()) {
-            liff.login();
-          } else {
-            fetchData();
-          }
+    liff.init({ liffId: "2009970198-dKFNSxAE" })
+      .then(() => {
+        if (!liff.isLoggedIn()) {
+          liff.login();
+        } else {
+          fetchSchedule();
+        }
+      })
+      .catch(err => showError("LIFF初期化失敗: " + err));
+
+    function fetchSchedule() {
+      fetch(GAS_API_URL)
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById('loading').style.display = 'none';
+          renderList(data);
         })
-        .catch(err => showError("LIFF初期化エラー: " + err));
-    };
-
-    async function fetchData() {
-      try {
-        const response = await fetch(GAS_API_URL);
-        const dates = await response.json();
-        renderList(dates);
-      } catch (err) {
-        showError("データ取得失敗: " + err);
-      }
+        .catch(err => {
+          document.getElementById('loading').style.display = 'none';
+          showError("データ取得失敗: " + err);
+        });
     }
 
     function renderList(dates) {
@@ -67,17 +67,22 @@
         return;
       }
 
-      // 描画の最適化：配列に溜めて一度に出力
       const htmlRows = dates.map(item => {
         const itemClass = item.isFull ? 'date-item full' : 'date-item';
         const badge = item.isFull ? '<span class="full-badge">満員</span>' : `<span class="vacancy-badge">残:${item.vacancy}名</span>`;
         const disabled = item.isFull ? 'disabled' : '';
+        
+        // 「練習」という文字を消して場所名のみにする
+        const placeName = (item.place || "").replace(/練習/g, '');
 
         return `
           <div class="${itemClass}">
             <input type="checkbox" id="date-${item.date}" name="dates" value="${item.date}" ${disabled} onchange="updateBtn()">
             <label for="date-${item.date}">
-              <span>${item.date} (${item.title.replace(/練習/g, '')})</span>
+              <div class="info-group">
+                <span class="date-text">${item.date} (${item.day}) ${placeName}</span>
+                <span class="time-text">${item.time || ''}</span>
+              </div>
               ${badge}
             </label>
           </div>`;
@@ -96,7 +101,6 @@
       const checked = Array.from(document.querySelectorAll('input[name="dates"]:checked')).map(el => el.value);
       const msg = "参加 " + checked.join(" ");
 
-      // 送信中の連打防止
       btn.disabled = true;
       btn.innerText = "送信中...";
 
@@ -107,12 +111,12 @@
         .catch(err => {
           btn.disabled = false;
           btn.innerText = "選択した日を予約する";
-          alert("送信失敗: " + err);
+          alert("送信に失敗しました: " + err);
         });
     }
 
     function showError(msg) {
-      document.getElementById('list').innerHTML = `<div id="error-msg">${msg}</div>`;
+      document.getElementById('list').innerHTML = `<p style="color:red;">${msg}</p>`;
     }
   </script>
 </body>
