@@ -32,7 +32,7 @@
   <button id="submit-btn" onclick="sendReservation()" disabled>選択した日を予約する</button>
 
   <script>
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzuQ0kGJfe4OHIyg1bHwQGi4CMmwo_8SVDj_Ue7JgFE8wOA8E3s0nxwnJ-TK0davN12JA/exec";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyFdznvGowPGX4c-pKPIFsaGIjoN1rejrGEkD3vW651wIUwf9nofDD7i7vy-hrfbxMoPA/exec";
 
     liff.init({ liffId: "2009970198-dKFNSxAE" })
       .then(() => {
@@ -70,16 +70,15 @@
 
       const htmlRows = dates.map(item => {
         const itemClass = item.isFull ? 'date-item full' : 'date-item';
-        // 定員数がひと目でわかるバッジ
         const badge = item.isFull 
           ? '<span class="full-badge">満員</span>' 
           : `<span class="vacancy-badge">残:${item.vacancy}/${item.limit}名</span>`;
         const disabled = item.isFull ? 'disabled' : '';
         
-        // 練習という文字を消して、会場名のみにする
+        // 会場名から「練習」の文字を取り除く
         const placeName = (item.place || "").replace(/練習/g, '');
 
-        // ③ 日付表示の3行構成
+        // 日付、会場、時間の3行構成
         return `
           <div class="${itemClass}">
             <input type="checkbox" id="date-${item.date}" name="dates" value="${item.date}" ${disabled} onchange="updateBtn()">
